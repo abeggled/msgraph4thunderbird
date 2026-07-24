@@ -21,7 +21,8 @@ const STORAGE_KEY = "msgraph4tb.tokens";
 // Darf öffentlich im Repo stehen – sie ist kein Secret.
 const DEFAULT_CLIENT_ID = "b60b290e-3c5c-4563-8c5b-e5dcf5d7d94b";
 const DEFAULT_TENANT = "common";
-const DEFAULT_SCOPES = "openid profile offline_access Calendars.Read";
+const DEFAULT_SCOPES =
+  "openid profile offline_access User.Read Calendars.Read";
 
 /**
  * Liefert die effektive Konfiguration: eingebackene Defaults, optional
