@@ -1,15 +1,18 @@
 // auth.js
-// OAuth2 Authorization Code Flow mit PKCE gegen die Microsoft Identity Platform (v2.0).
-// Nutzt browser.identity.launchWebAuthFlow, damit kein Client Secret im Add-on
-// gespeichert werden muss (Public Client / SPA-artiger Flow).
+// OAuth2 Device Authorization Grant gegen die Microsoft Identity Platform (v2.0).
+// Der Device-Code-Flow braucht KEINE Redirect-URI – deshalb funktioniert eine
+// einzige eingebackene client_id für alle Nutzer gleich (auf Firefox/Thunderbird
+// ist die launchWebAuthFlow-Redirect-URI pro Installation zufällig und damit für
+// eine verteilte App unbrauchbar). Public Client, kein Client-Secret.
 
 const STORAGE_KEY = "msgraph4tb.tokens";
 
 // --- Eingebackene Standard-Werte -------------------------------------------
 // Diese client_id gehört zu EINER einmalig registrierten Multi-Tenant-App
-// (Public Client / SPA mit PKCE, ohne Client-Secret). Dadurch muss weder der
-// Entwickler noch ein Endnutzer selbst etwas in Azure/Entra anlegen – man
-// meldet sich einfach mit dem normalen Microsoft-Konto an.
+// (Public Client mit aktivierten "public client flows", ohne Client-Secret).
+// Dadurch muss weder der Entwickler noch ein Endnutzer selbst etwas in
+// Azure/Entra anlegen – man meldet sich einfach mit dem normalen
+// Microsoft-Konto an.
 //
 // Tenant "common" erlaubt Geschäfts-/Schul- UND persönliche Microsoft-Konten.
 // Wer eine eigene App-Registrierung nutzen will, kann Tenant/Client auf der
@@ -39,100 +42,109 @@ async function getConfig() {
   return { tenantId, clientId, scopes };
 }
 
-function base64UrlEncode(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let str = "";
-  for (const b of bytes) str += String.fromCharCode(b);
-  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function generateCodeVerifier() {
-  const array = new Uint8Array(64);
-  crypto.getRandomValues(array);
-  return base64UrlEncode(array.buffer);
-}
-
-async function generateCodeChallenge(verifier) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(verifier);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return base64UrlEncode(digest);
-}
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Startet den Login-Flow: öffnet das Microsoft-Login-Fenster über
- * browser.identity.launchWebAuthFlow und tauscht den Authorization Code
- * gegen ein Access-/Refresh-Token.
+ * Startet den Login per Device-Code-Flow.
+ *
+ * 1. Fordert beim /devicecode-Endpunkt einen User-Code + Verifikations-URL an.
+ * 2. Meldet diese über den Callback `onDeviceCode` an die UI (Optionsseite),
+ *    damit der Nutzer sie auf microsoft.com/devicelogin eingeben kann.
+ * 3. Pollt den Token-Endpunkt, bis der Nutzer bestätigt hat.
+ *
+ * @param {(info: {user_code: string, verification_uri: string,
+ *   message: string, expires_in: number}) => void} [onDeviceCode]
  */
-async function login() {
+async function login(onDeviceCode) {
   const { tenantId, clientId, scopes } = await getConfig();
-  const redirectUri = browser.identity.getRedirectURL();
 
-  const codeVerifier = generateCodeVerifier();
-  const codeChallenge = await generateCodeChallenge(codeVerifier);
-  const state = base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)).buffer);
-
-  const authUrl = new URL(
-    `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/authorize`
-  );
-  authUrl.searchParams.set("client_id", clientId);
-  authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("redirect_uri", redirectUri);
-  authUrl.searchParams.set("response_mode", "query");
-  authUrl.searchParams.set("scope", scopes);
-  authUrl.searchParams.set("state", state);
-  authUrl.searchParams.set("code_challenge", codeChallenge);
-  authUrl.searchParams.set("code_challenge_method", "S256");
-
-  const responseUrl = await browser.identity.launchWebAuthFlow({
-    url: authUrl.toString(),
-    interactive: true,
-  });
-
-  const params = new URL(responseUrl).searchParams;
-  if (params.get("state") !== state) {
-    throw new Error("State-Parameter stimmt nicht überein (mögl. CSRF).");
-  }
-  if (params.has("error")) {
-    throw new Error(
-      `Login fehlgeschlagen: ${params.get("error")} - ${params.get(
-        "error_description"
-      )}`
-    );
+  const dc = await requestDeviceCode(tenantId, clientId, scopes);
+  if (typeof onDeviceCode === "function") {
+    onDeviceCode({
+      user_code: dc.user_code,
+      verification_uri: dc.verification_uri,
+      message: dc.message,
+      expires_in: dc.expires_in,
+    });
   }
 
-  const code = params.get("code");
-  const tokens = await exchangeCodeForToken({
-    code,
-    codeVerifier,
-    redirectUri,
-    tenantId,
-    clientId,
-    scopes,
-  });
-
+  const tokens = await pollForToken(tenantId, clientId, dc);
   await storeTokens(tokens);
   return tokens;
 }
 
-async function exchangeCodeForToken({
-  code,
-  codeVerifier,
-  redirectUri,
-  tenantId,
-  clientId,
-  scopes,
-}) {
+async function requestDeviceCode(tenantId, clientId, scopes) {
+  const body = new URLSearchParams({ client_id: clientId, scope: scopes });
+  const response = await fetch(
+    `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/devicecode`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    }
+  );
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      `Device-Code-Anforderung fehlgeschlagen: ${data.error} - ${data.error_description}`
+    );
+  }
+  return data; // { device_code, user_code, verification_uri, expires_in, interval, message }
+}
+
+/**
+ * Pollt den Token-Endpunkt gemäß RFC 8628, bis der Nutzer die Anmeldung
+ * bestätigt (oder ablehnt / der Code abläuft).
+ */
+async function pollForToken(tenantId, clientId, dc) {
+  let intervalMs = (dc.interval || 5) * 1000;
+  const deadline = Date.now() + dc.expires_in * 1000;
+
   const body = new URLSearchParams({
+    grant_type: "urn:ietf:params:oauth:grant-type:device_code",
     client_id: clientId,
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-    code_verifier: codeVerifier,
-    scope: scopes,
+    device_code: dc.device_code,
   });
 
-  return requestToken(tenantId, body);
+  while (Date.now() < deadline) {
+    await sleep(intervalMs);
+
+    const response = await fetch(
+      `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      }
+    );
+    const data = await response.json();
+
+    if (response.ok) {
+      return shapeTokens(data);
+    }
+
+    switch (data.error) {
+      case "authorization_pending":
+        break; // Nutzer hat noch nicht bestätigt – weiter warten.
+      case "slow_down":
+        intervalMs += 5000; // Server bittet um längeres Intervall.
+        break;
+      case "expired_token":
+      case "code_expired":
+        throw new Error(
+          "Der Anmelde-Code ist abgelaufen – bitte erneut 'Verbinden'."
+        );
+      case "authorization_declined":
+        throw new Error("Die Anmeldung wurde abgelehnt.");
+      default:
+        throw new Error(
+          `Login fehlgeschlagen: ${data.error} - ${data.error_description}`
+        );
+    }
+  }
+
+  throw new Error("Zeitüberschreitung bei der Anmeldung – bitte erneut 'Verbinden'.");
 }
 
 async function refreshAccessToken() {
@@ -171,6 +183,10 @@ async function requestToken(tenantId, bodyParams) {
     );
   }
 
+  return shapeTokens(data);
+}
+
+function shapeTokens(data) {
   return {
     access_token: data.access_token,
     refresh_token: data.refresh_token,

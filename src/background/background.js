@@ -8,9 +8,17 @@ import { getUpcomingEvents, getMe } from "./graphClient.js";
 browser.runtime.onMessage.addListener(async (message) => {
   switch (message.type) {
     case "LOGIN":
-      return login()
+      return login((deviceCode) => {
+        // Device-Code an die Optionsseite melden, damit sie ihn anzeigt.
+        browser.runtime
+          .sendMessage({ type: "DEVICE_CODE", deviceCode })
+          .catch(() => {}); // Optionsseite evtl. geschlossen – ignorieren.
+      })
         .then(() => ({ ok: true }))
         .catch((err) => ({ ok: false, error: err.message }));
+
+    case "DEVICE_CODE":
+      return; // Broadcast an die UI; im Background ignorieren.
 
     case "LOGOUT":
       return logout().then(() => ({ ok: true }));

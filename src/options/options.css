@@ -83,11 +83,24 @@ details.card > summary {
   font-size: 1.05rem;
 }
 
-.redirect-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.device-code-box {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
 }
 
-.redirect-row code { flex: 1; margin: 0.5rem 0; }
-.redirect-row button { margin-top: 0; white-space: nowrap; }
+.device-code-box p { margin: 0.25rem 0; }
+
+.device-code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-align: center;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: #eee;
+  border-radius: 6px;
+  user-select: all;
+}

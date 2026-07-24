@@ -19,6 +19,7 @@
       <p>Status: <strong id="login-status">unbekannt</strong></p>
       <button id="login-btn">Verbinden</button>
       <button id="logout-btn">Trennen</button>
+      <div id="device-code-box" class="device-code-box" hidden></div>
     </section>
 
     <section class="card">
@@ -32,13 +33,11 @@
       <summary>Erweitert (optional) – eigene App-Registrierung</summary>
       <p>
         Nur nötig, wenn du <em>nicht</em> die eingebaute App verwenden willst,
-        sondern eine eigene Azure-/Entra-App-Registrierung. Die dafür
-        einzutragende Redirect-URI lautet:
+        sondern eine eigene Azure-/Entra-App-Registrierung. Der Device-Code-Flow
+        benötigt keine Redirect-URI; die App muss lediglich als
+        <em>Public Client</em> registriert sein (&bdquo;Allow public client
+        flows&ldquo; = ja).
       </p>
-      <div class="redirect-row">
-        <code id="redirect-uri">wird geladen…</code>
-        <button id="copy-redirect" type="button">Kopieren</button>
-      </div>
 
       <label for="tenant-id">Tenant ID (Override)</label>
       <input id="tenant-id" type="text" placeholder="leer lassen = 'common'" />
