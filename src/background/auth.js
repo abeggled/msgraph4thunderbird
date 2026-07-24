@@ -17,7 +17,9 @@ const STORAGE_KEY = "msgraph4tb.tokens";
 // Tenant "common" erlaubt Geschäfts-/Schul- UND persönliche Microsoft-Konten.
 // Wer eine eigene App-Registrierung nutzen will, kann Tenant/Client auf der
 // Optionsseite überschreiben.
-const DEFAULT_CLIENT_ID = ""; // TODO: nach einmaliger Registrierung eintragen
+// Public (nicht-geheime) Application-ID der Multi-Tenant-Registrierung.
+// Darf öffentlich im Repo stehen – sie ist kein Secret.
+const DEFAULT_CLIENT_ID = "b60b290e-3c5c-4563-8c5b-e5dcf5d7d94b";
 const DEFAULT_TENANT = "common";
 const DEFAULT_SCOPES = "openid profile offline_access Calendars.Read";
 
