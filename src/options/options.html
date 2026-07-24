@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>msgraph4thunderbird – Einstellungen</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main>
+    <h1>msgraph4thunderbird</h1>
+    <p class="subtitle">Microsoft Graph Anbindung für Thunderbird</p>
+
+    <section class="card">
+      <h2>1. App-Registrierung (Azure AD)</h2>
+      <p>
+        Trage hier die Werte aus deiner Azure-App-Registrierung ein.
+        Die Redirect-URI für die Registrierung lautet:
+      </p>
+      <code id="redirect-uri">wird geladen…</code>
+
+      <label for="tenant-id">Tenant ID</label>
+      <input id="tenant-id" type="text" placeholder="z.B. contoso.onmicrosoft.com oder GUID" />
+
+      <label for="client-id">Client ID (Application ID)</label>
+      <input id="client-id" type="text" placeholder="Application (client) ID" />
+
+      <label for="scopes">Scopes</label>
+      <input id="scopes" type="text" value="openid profile offline_access Calendars.Read" />
+
+      <button id="save-config">Speichern</button>
+      <span id="save-status" class="status"></span>
+    </section>
+
+    <section class="card">
+      <h2>2. Verbindung</h2>
+      <p>Status: <strong id="login-status">unbekannt</strong></p>
+      <button id="login-btn">Verbinden</button>
+      <button id="logout-btn">Trennen</button>
+    </section>
+
+    <section class="card">
+      <h2>3. Testabruf</h2>
+      <p>Ruft <code>/me</code> und die nächsten Kalendertermine ab, um die Anbindung zu prüfen.</p>
+      <button id="test-btn">Testen</button>
+      <pre id="test-output"></pre>
+    </section>
+  </main>
+
+  <script src="options.bundle.js"></script>
+</body>
+</html>

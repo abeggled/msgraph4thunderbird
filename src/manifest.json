@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "msgraph4thunderbird",
+  "version": "0.1.0",
+  "description": "Verbindet Thunderbird per Microsoft Graph API mit Microsoft 365 (Kalender, perspektivisch Mail & Kontakte).",
+  "author": "abeggled",
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "msgraph4thunderbird@abeggled.github.io",
+      "strict_min_version": "128.0"
+    }
+  },
+
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png"
+  },
+
+  "permissions": [
+    "storage",
+    "identity"
+  ],
+
+  "host_permissions": [
+    "https://login.microsoftonline.com/*",
+    "https://graph.microsoft.com/*"
+  ],
+
+  "background": {
+    "scripts": ["background/background.bundle.js"]
+  },
+
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "msgraph4thunderbird",
+  "version": "0.1.0",
+  "description": "Thunderbird Add-on für die Anbindung an Microsoft 365 per Microsoft Graph API.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch",
+    "lint": "eslint src",
+    "package": "npm run build && node scripts/package-xpi.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "eslint": "^9.13.0"
+  }
+}
