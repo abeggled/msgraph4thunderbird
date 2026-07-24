@@ -9,6 +9,7 @@ const clientIdEl = document.getElementById("client-id");
 const scopesEl = document.getElementById("scopes");
 const saveBtn = document.getElementById("save-config");
 const saveStatusEl = document.getElementById("save-status");
+const copyRedirectBtn = document.getElementById("copy-redirect");
 
 const loginStatusEl = document.getElementById("login-status");
 const loginBtn = document.getElementById("login-btn");
@@ -73,7 +74,15 @@ async function doTestFetch() {
   );
 }
 
+async function copyRedirectUri() {
+  await navigator.clipboard.writeText(redirectUriEl.textContent);
+  const prev = copyRedirectBtn.textContent;
+  copyRedirectBtn.textContent = "Kopiert ✓";
+  setTimeout(() => (copyRedirectBtn.textContent = prev), 1500);
+}
+
 saveBtn.addEventListener("click", saveConfig);
+copyRedirectBtn.addEventListener("click", copyRedirectUri);
 loginBtn.addEventListener("click", doLogin);
 logoutBtn.addEventListener("click", doLogout);
 testBtn.addEventListener("click", doTestFetch);

@@ -10,6 +10,7 @@ module.exports = [
         fetch: "readonly",
         console: "readonly",
         document: "readonly",
+        navigator: "readonly",
         setTimeout: "readonly",
         URL: "readonly",
         URLSearchParams: "readonly",

@@ -11,39 +11,47 @@
     <p class="subtitle">Microsoft Graph Anbindung für Thunderbird</p>
 
     <section class="card">
-      <h2>1. App-Registrierung (Azure AD)</h2>
+      <h2>1. Verbindung</h2>
       <p>
-        Trage hier die Werte aus deiner Azure-App-Registrierung ein.
-        Die Redirect-URI für die Registrierung lautet:
+        Melde dich einfach mit deinem Microsoft-Konto an – eine eigene
+        Azure-App-Registrierung ist <strong>nicht</strong> nötig.
       </p>
-      <code id="redirect-uri">wird geladen…</code>
-
-      <label for="tenant-id">Tenant ID</label>
-      <input id="tenant-id" type="text" placeholder="z.B. contoso.onmicrosoft.com oder GUID" />
-
-      <label for="client-id">Client ID (Application ID)</label>
-      <input id="client-id" type="text" placeholder="Application (client) ID" />
-
-      <label for="scopes">Scopes</label>
-      <input id="scopes" type="text" value="openid profile offline_access Calendars.Read" />
-
-      <button id="save-config">Speichern</button>
-      <span id="save-status" class="status"></span>
-    </section>
-
-    <section class="card">
-      <h2>2. Verbindung</h2>
       <p>Status: <strong id="login-status">unbekannt</strong></p>
       <button id="login-btn">Verbinden</button>
       <button id="logout-btn">Trennen</button>
     </section>
 
     <section class="card">
-      <h2>3. Testabruf</h2>
+      <h2>2. Testabruf</h2>
       <p>Ruft <code>/me</code> und die nächsten Kalendertermine ab, um die Anbindung zu prüfen.</p>
       <button id="test-btn">Testen</button>
       <pre id="test-output"></pre>
     </section>
+
+    <details class="card">
+      <summary>Erweitert (optional) – eigene App-Registrierung</summary>
+      <p>
+        Nur nötig, wenn du <em>nicht</em> die eingebaute App verwenden willst,
+        sondern eine eigene Azure-/Entra-App-Registrierung. Die dafür
+        einzutragende Redirect-URI lautet:
+      </p>
+      <div class="redirect-row">
+        <code id="redirect-uri">wird geladen…</code>
+        <button id="copy-redirect" type="button">Kopieren</button>
+      </div>
+
+      <label for="tenant-id">Tenant ID (Override)</label>
+      <input id="tenant-id" type="text" placeholder="leer lassen = 'common'" />
+
+      <label for="client-id">Client ID (Override)</label>
+      <input id="client-id" type="text" placeholder="leer lassen = eingebaute App" />
+
+      <label for="scopes">Scopes</label>
+      <input id="scopes" type="text" value="openid profile offline_access Calendars.Read" />
+
+      <button id="save-config">Speichern</button>
+      <span id="save-status" class="status"></span>
+    </details>
   </main>
 
   <script src="options.bundle.js"></script>

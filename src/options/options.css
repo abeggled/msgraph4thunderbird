@@ -76,3 +76,18 @@ pre {
 }
 
 .status { margin-left: 0.5rem; font-size: 0.85rem; color: green; }
+
+details.card > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.redirect-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.redirect-row code { flex: 1; margin: 0.5rem 0; }
+.redirect-row button { margin-top: 0; white-space: nowrap; }

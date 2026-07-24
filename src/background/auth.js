@@ -5,24 +5,38 @@
 
 const STORAGE_KEY = "msgraph4tb.tokens";
 
+// --- Eingebackene Standard-Werte -------------------------------------------
+// Diese client_id gehört zu EINER einmalig registrierten Multi-Tenant-App
+// (Public Client / SPA mit PKCE, ohne Client-Secret). Dadurch muss weder der
+// Entwickler noch ein Endnutzer selbst etwas in Azure/Entra anlegen – man
+// meldet sich einfach mit dem normalen Microsoft-Konto an.
+//
+// Tenant "common" erlaubt Geschäfts-/Schul- UND persönliche Microsoft-Konten.
+// Wer eine eigene App-Registrierung nutzen will, kann Tenant/Client auf der
+// Optionsseite überschreiben.
+const DEFAULT_CLIENT_ID = ""; // TODO: nach einmaliger Registrierung eintragen
+const DEFAULT_TENANT = "common";
+const DEFAULT_SCOPES = "openid profile offline_access Calendars.Read";
+
 /**
- * Liest die Konfiguration (Tenant ID, Client ID, Scopes), die der Nutzer
- * auf der Options-Seite hinterlegt hat.
+ * Liefert die effektive Konfiguration: eingebackene Defaults, optional
+ * überschrieben durch Werte, die der Nutzer auf der Options-Seite hinterlegt.
  */
 async function getConfig() {
   const { config } = await browser.storage.local.get("config");
-  if (!config || !config.tenantId || !config.clientId) {
+  const clientId = (config && config.clientId) || DEFAULT_CLIENT_ID;
+  const tenantId = (config && config.tenantId) || DEFAULT_TENANT;
+  const scopes = (config && config.scopes) || DEFAULT_SCOPES;
+
+  if (!clientId) {
     throw new Error(
-      "Keine Konfiguration gefunden. Bitte Tenant ID und Client ID auf der Optionsseite eintragen."
+      "Keine Client ID vorhanden. Es ist noch keine Standard-client_id " +
+        "eingebacken – trage eine eigene auf der Optionsseite ein oder ergänze " +
+        "DEFAULT_CLIENT_ID in auth.js."
     );
   }
-  return {
-    tenantId: config.tenantId,
-    clientId: config.clientId,
-    scopes:
-      config.scopes ||
-      "openid profile offline_access Calendars.Read",
-  };
+
+  return { tenantId, clientId, scopes };
 }
 
 function base64UrlEncode(buffer) {

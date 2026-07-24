@@ -12,11 +12,15 @@ OAuth-/Exchange-Unterstützung.
 
 - Node.js ≥ 18
 - Thunderbird ≥ 128 (Manifest V3)
-- Eine Azure-App-Registrierung (Microsoft Entra ID) mit:
-  - Typ: "Public client / native" bzw. "Mobile and desktop applications"
-  - API-Berechtigungen (delegiert): `Calendars.Read`, `offline_access`,
-    `openid`, `profile`
-  - Redirect-URI: siehe unten (wird pro Installation ermittelt)
+
+**Für Endnutzer ist keine Azure-App-Registrierung nötig.** Das Add-on bringt
+eine eingebaute, öffentliche `client_id` mit (Public Client / PKCE, ohne
+Secret) und nutzt Tenant `common`. Man klickt einfach *Verbinden* und meldet
+sich mit dem normalen Microsoft-Konto an.
+
+Die App-Registrierung ist ein **einmaliger Entwickler-Schritt** (siehe unten),
+dessen `client_id` fest ins Add-on eingebacken wird
+([`src/background/auth.js`](src/background/auth.js), `DEFAULT_CLIENT_ID`).
 
 ## Setup
 
@@ -32,18 +36,33 @@ npm run package      # baut + erstellt eine .xpi in web-ext-artifacts/
 1. `about:debugging` → "Dieses Thunderbird" → "Temporäres Add-on laden…"
 2. `dist/manifest.json` auswählen.
 
-### Azure-App-Registrierung einrichten
+### Einmalige App-Registrierung (nur Entwickler)
 
-1. Add-on einmal laden und die Optionsseite öffnen - dort wird die
-   **Redirect-URI** (`browser.identity.getRedirectURL()`) angezeigt.
-2. In Azure Portal → Entra ID → App-Registrierungen → neue Registrierung:
-   - Redirect-URI (Typ "Mobile and desktop applications") = die oben
-     angezeigte URI eintragen.
-   - API-Berechtigungen wie oben ergänzen.
-3. Tenant ID und Client ID aus der Registrierung in die Optionsseite des
-   Add-ons eintragen, speichern, "Verbinden" klicken.
-4. Mit "Testen" prüfen, ob `/me` und die nächsten Kalendertermine geladen
-   werden.
+Dieser Schritt wird **einmal** durchgeführt; die resultierende `client_id`
+wird eingebacken und gilt danach für alle Nutzer.
+
+1. **Redirect-URI ermitteln:** Add-on laden (`about:debugging`), Optionsseite
+   öffnen → Abschnitt *Erweitert* → die angezeigte **Redirect-URI** kopieren
+   (Form: `https://<hash>.extensions.allizom.org/`).
+2. **Registrieren:** [Entra Admin Center](https://entra.microsoft.com) →
+   *App-Registrierungen* → *Neue Registrierung*:
+   - **Unterstützte Kontotypen:** *Konten in einem beliebigen
+     Organisationsverzeichnis und persönliche Microsoft-Konten* (entspricht
+     Tenant `common`).
+   - **Plattform:** *Single-page application (SPA)* hinzufügen und die in
+     Schritt 1 kopierte Redirect-URI eintragen. (SPA aktiviert PKCE ohne
+     Client-Secret und die nötigen CORS-Header am Token-Endpunkt.)
+3. **API-Berechtigungen** (delegiert, *Microsoft Graph*): `openid`, `profile`,
+   `offline_access`, `Calendars.Read` hinzufügen. Für persönliche Konten ist
+   keine Admin-Zustimmung nötig; der Nutzer stimmt beim ersten Login zu.
+4. **`client_id` eintragen:** Die *Anwendungs-(Client-)ID* der Registrierung
+   als `DEFAULT_CLIENT_ID` in [`src/background/auth.js`](src/background/auth.js)
+   setzen, `npm run build`, neu laden.
+5. **Testen:** *Verbinden* klicken, dann *Testen* – es sollten `/me` und die
+   nächsten Kalendertermine erscheinen.
+
+> Eigene Registrierung nutzen? Tenant/Client lassen sich pro Installation im
+> Abschnitt *Erweitert* der Optionsseite überschreiben.
 
 ## Projektstruktur
 
