@@ -5,6 +5,24 @@
 import { login, logout, isLoggedIn } from "./auth.js";
 import { getUpcomingEvents, getMe } from "./graphClient.js";
 
+// Thunderbird hängt an cross-origin-fetches aus dem Add-on automatisch einen
+// "Origin: moz-extension://<uuid>"-Header. Der Token-Endpunkt von Microsoft
+// lehnt eine solche Anfrage mit AADSTS9002326 ab (Cross-Origin-Redemption nur
+// für SPA-Clients). Da die moz-extension-UUID pro Installation zufällig ist,
+// lässt sie sich nicht als SPA-Redirect registrieren. Wir entfernen den
+// Origin-Header daher für Anfragen an den Login-Host – dann behandelt Azure
+// die Anfrage als normale (Nicht-Browser-)Anfrage und der Device-Code-Flow
+// funktioniert.
+browser.webRequest.onBeforeSendHeaders.addListener(
+  (details) => ({
+    requestHeaders: details.requestHeaders.filter(
+      (h) => h.name.toLowerCase() !== "origin"
+    ),
+  }),
+  { urls: ["https://login.microsoftonline.com/*"] },
+  ["blocking", "requestHeaders"]
+);
+
 browser.runtime.onMessage.addListener(async (message) => {
   switch (message.type) {
     case "LOGIN":
